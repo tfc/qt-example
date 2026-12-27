@@ -13,16 +13,21 @@ jobs:
   build:
     runs-on: windows-latest
     env:
+      VCPKG_ROOT: ${{ github.workspace }}/vcpkg
       FEED_URL: https://nuget.pkg.github.com/${{ github.repository_owner }}/index.json
       VCPKG_BINARY_SOURCES: ${{ github.event_name == 'pull_request' && github.event.pull_request.head.repo.fork && 'clear' || format('clear;nuget,https://nuget.pkg.github.com/{0}/index.json,readwrite', github.repository_owner) }}
     steps:
       - uses: actions/checkout@v4
 
-      - uses: lukka/run-vcpkg@v11
+      - uses: actions/checkout@v4
         with:
-          vcpkgDirectory: ${{ github.workspace }}/vcpkg
-          vcpkgJsonGlob: vcpkg.json
-          runVcpkgInstall: false
+          repository: microsoft/vcpkg
+          path: vcpkg
+
+      - name: Bootstrap vcpkg
+        run: .\bootstrap-vcpkg.bat -disableMetrics
+        working-directory: vcpkg
+        shell: pwsh
 
       - name: Configure GitHub Packages NuGet cache
         if: github.event_name != 'pull_request' || !github.event.pull_request.head.repo.fork
